@@ -1,0 +1,6 @@
+services:
+  gateway:
+    environment:
+      HTTPS_REDIRECT_PORT: ${HTTPS_REDIRECT_PORT-:8443}
+    ports:
+      - "${HTTPS_PORT:-8443}:443"

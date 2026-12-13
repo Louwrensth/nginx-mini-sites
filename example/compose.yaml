@@ -1,0 +1,22 @@
+services:
+  gateway:
+    image: mini-webs-gateway-example:local
+    build:
+      context: .
+      args:
+        GATEWAY_IMAGE: ${GATEWAY_IMAGE:-mini-webs-gateway:local}
+    environment:
+      ROOT_REDIRECT: ${ROOT_REDIRECT-/demo/}
+      TLS_MODE: ${TLS_MODE:-off}
+      HTTPS_REDIRECT_PORT: ${HTTPS_REDIRECT_PORT-}
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./tls:/etc/nginx/tls
+    depends_on:
+      - example-backend
+
+  example-backend:
+    image: nginx:stable-alpine
+    volumes:
+      - ./backend:/usr/share/nginx/html:ro
