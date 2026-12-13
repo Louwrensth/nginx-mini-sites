@@ -1,0 +1,46 @@
+name: Build, smoke-test, and publish gateway base
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Dockerfile
+      - docker/**
+      - examples/**
+      - .github/workflows/**
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/reusable/build-base-image.yml
+    permissions:
+      contents: read
+
+  build-examples:
+    needs: build
+    uses: ./.github/workflows/reusable/build-example-images.yml
+    permissions:
+      contents: read
+
+  smoke-examples:
+    needs: build-examples
+    uses: ./.github/workflows/reusable/smoke-examples.yml
+    permissions:
+      contents: read
+
+  publish:
+    if: ${{ github.event_name == 'push' }}
+    needs: smoke-examples
+    uses: ./.github/workflows/reusable/publish-base-image-artifact.yml
+    permissions:
+      contents: read
+      packages: write

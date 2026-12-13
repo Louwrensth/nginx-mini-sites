@@ -1,0 +1,49 @@
+name: Build gateway example images
+
+on:
+  workflow_call:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Download gateway base image
+        uses: actions/download-artifact@v7
+        with:
+          name: mini-webs-gateway-base
+          path: ${{ runner.temp }}/gateway-image
+
+      - name: Load gateway base image
+        run: docker load --input "${RUNNER_TEMP}/gateway-image/mini-webs-gateway.tar"
+
+      - name: Build static-proxy example image
+        run: >-
+          docker build
+          --build-arg GATEWAY_IMAGE=mini-webs-gateway:ci
+          --tag mini-webs-gateway-example:local
+          ./examples/static-proxy
+
+      - name: Build demo API example image
+        run: >-
+          docker build
+          --build-arg GATEWAY_IMAGE=mini-webs-gateway:ci
+          --tag mini-webs-gateway-demo-api:local
+          ./examples/demo-api
+
+      - name: Save example images
+        run: |
+          docker save --output "${RUNNER_TEMP}/mini-webs-gateway-examples.tar" \
+            mini-webs-gateway-example:local \
+            mini-webs-gateway-demo-api:local
+
+      - name: Upload example image artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: mini-webs-gateway-examples
+          path: ${{ runner.temp }}/mini-webs-gateway-examples.tar
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

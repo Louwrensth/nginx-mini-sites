@@ -1,0 +1,33 @@
+name: Build gateway base image
+
+on:
+  workflow_call:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Build gateway base image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --tag mini-webs-gateway:ci \
+            .
+
+      - name: Smoke-test nginx configuration
+        run: docker run --rm mini-webs-gateway:ci nginx -t
+
+      - name: Save locally built base image
+        run: docker save --output "${RUNNER_TEMP}/mini-webs-gateway.tar" mini-webs-gateway:ci
+
+      - name: Upload base image artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: mini-webs-gateway-base
+          path: ${{ runner.temp }}/mini-webs-gateway.tar
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

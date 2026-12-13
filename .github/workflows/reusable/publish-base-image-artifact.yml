@@ -1,0 +1,49 @@
+name: Publish tested gateway base image
+
+on:
+  workflow_call:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download smoke-tested base image
+        uses: actions/download-artifact@v7
+        with:
+          name: mini-webs-gateway-base
+          path: ${{ runner.temp }}/gateway-image
+
+      - name: Load smoke-tested base image
+        run: docker load --input "${RUNNER_TEMP}/gateway-image/mini-webs-gateway.tar"
+
+      - name: Lowercase repo-owner
+        if: ${{ github.event_name == 'push' }}
+        id: repo_owner
+        run: echo "value=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set image tag
+        run: |
+          echo "SHA_TAG=sha-$(printf '%s' "$GITHUB_SHA" | cut -c1-12)" >> "$GITHUB_ENV"
+
+      - name: Publish smoke-tested base image
+        shell: bash
+        env:
+          IMAGE: ghcr.io/${{ steps.repo_owner.outputs.value }}/mini-webs-gateway
+        run: |
+          docker tag mini-webs-gateway:ci "${IMAGE}:${SHA_TAG}"
+          docker push "${IMAGE}:${SHA_TAG}"
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            docker tag mini-webs-gateway:ci "${IMAGE}:${GITHUB_REF_NAME}"
+            docker push "${IMAGE}:${GITHUB_REF_NAME}"
+          elif [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            docker tag mini-webs-gateway:ci "${IMAGE}:latest"
+            docker push "${IMAGE}:latest"
+          fi
