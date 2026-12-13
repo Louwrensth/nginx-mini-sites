@@ -1,29 +1,35 @@
 # Mini Webs Gateway
-
-A small nginx base image for child images that bundle static sites and nginx
-location rules. The official nginx entrypoint processes the selected template
-before starting nginx. Child images can be tweaked at runtime by mounting
-replacement site files or location configs.
+A reusable nginx gateway for serving static sites and routing requests to backend services.
 
 ## Build and try the example
 
-Build the base image and start the static-proxy example plus its private backend:
+Start the static-proxy example and its private backend:
 
 ```sh
-make example-up
+make -C examples/static-proxy up
 ```
+
+Run the full local Docker build and smoke-test sequence:
+
+```sh
+make -C tests test
+```
+
+Requires Docker Engine with Compose v2, Python 3, curl, and Bash. The test builds
+the base, validates nginx, builds both child images, and checks their redirects,
+pages, and proxy responses.
 
 Open `http://localhost:8080/`; `/` redirects to `/demo/`, and `/api/` is
 proxied to the example backend. To run with self-signed HTTPS, including an
 HTTP-to-HTTPS redirect:
 
 ```sh
-make example-up-https
+make -C examples/static-proxy up-https
 ```
 
 The example listens on port 8443 for HTTPS. The browser will warn because the
 certificate is self-signed; HTTP redirects to the published HTTPS port. Stop
-either example with `make example-down`.
+it with `make -C examples/static-proxy down`.
 
 ## Demo API child image
 
@@ -33,7 +39,7 @@ defines `upstream demo_backend` using `API_HOST` and `API_PORT`; no backend
 container is created by this example.
 
 ```sh
-API_HOST=simdb.internal API_PORT=5000 make demo-api-up
+API_HOST=simdb.internal API_PORT=5000 make -C examples/demo-api up
 ```
 
 Open `http://localhost:8090/demo-dashboard/`. The page fetches
@@ -41,11 +47,11 @@ Open `http://localhost:8090/demo-dashboard/`. The page fetches
 backend does not need browser-facing CORS configuration. By default the
 Compose example uses `host.docker.internal:5000`; set `API_HOST` and `API_PORT`
 to the reachable backend endpoint when it is elsewhere. The proxy strips the
-`/demo-api/` prefix before forwarding. Use `make demo-api-up-https` to enable
-self-signed HTTPS on port 8444 and redirect HTTP to HTTPS; stop it with
-`make demo-api-down`.
+`/demo-api/` prefix before forwarding. Use `make -C examples/demo-api up-https`
+to enable self-signed HTTPS on port 8444 and redirect HTTP to HTTPS; stop it
+with `make -C examples/demo-api down`.
 
-## Child images
+## Creating child images
 
 Build a site image from the shared image published by this repository:
 
@@ -85,6 +91,12 @@ For quick live edits, mount replacement directories at
 `/usr/share/nginx/html` and `/etc/nginx/sites-enabled`. A mounted config
 directory must contain at least one `*.conf` file. Restart the named service
 after changing nginx configuration so nginx validates and reloads it.
+
+## GitHub Actions
+
+CI builds and smoke-tests the examples without publishing them. On pushes to
+`main` or version tags, the base image is published to GHCR only after smoke
+tests pass.
 
 ## HTTP and TLS
 

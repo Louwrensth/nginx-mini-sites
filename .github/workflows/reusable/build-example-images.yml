@@ -16,28 +16,11 @@ jobs:
           name: mini-webs-gateway-base
           path: ${{ runner.temp }}/gateway-image
 
-      - name: Load gateway base image
-        run: docker load --input "${RUNNER_TEMP}/gateway-image/mini-webs-gateway.tar"
-
-      - name: Build static-proxy example image
+      - name: Build example images
         run: >-
-          docker build
-          --build-arg GATEWAY_IMAGE=mini-webs-gateway:ci
-          --tag mini-webs-gateway-example:local
-          ./examples/static-proxy
-
-      - name: Build demo API example image
-        run: >-
-          docker build
-          --build-arg GATEWAY_IMAGE=mini-webs-gateway:ci
-          --tag mini-webs-gateway-demo-api:local
-          ./examples/demo-api
-
-      - name: Save example images
-        run: |
-          docker save --output "${RUNNER_TEMP}/mini-webs-gateway-examples.tar" \
-            mini-webs-gateway-example:local \
-            mini-webs-gateway-demo-api:local
+          make -C tests build-examples
+          BASE_IMAGE_ARCHIVE=${RUNNER_TEMP}/gateway-image/mini-webs-gateway.tar
+          EXAMPLE_IMAGES_ARCHIVE=${RUNNER_TEMP}/mini-webs-gateway-examples.tar
 
       - name: Upload example image artifact
         uses: actions/upload-artifact@v7
