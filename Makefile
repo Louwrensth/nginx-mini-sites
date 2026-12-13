@@ -34,14 +34,14 @@ image:
 	docker build --build-arg NGINX_IMAGE=$(NGINX_IMAGE) -t $(BASE_IMAGE) .
 
 example-up: image
-	GATEWAY_IMAGE=$(BASE_IMAGE) docker compose -f example/compose.yaml up -d --build
+	GATEWAY_IMAGE=$(BASE_IMAGE) docker compose -f examples/static-proxy/compose.yaml up -d --build
 
 example-up-https: image
 	GATEWAY_IMAGE=$(BASE_IMAGE) TLS_MODE=self-signed docker compose \
-		-f example/compose.yaml -f example/compose.https.yaml up -d --build
+		-f examples/static-proxy/compose.yaml -f examples/static-proxy/compose.https.yaml up -d --build
 
 example-down:
-	docker compose -f example/compose.yaml -f example/compose.https.yaml down
+	docker compose -f examples/static-proxy/compose.yaml -f examples/static-proxy/compose.https.yaml down
 
 render:
 	sh deploy/install.sh render

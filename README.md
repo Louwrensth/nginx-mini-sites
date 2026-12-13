@@ -7,7 +7,7 @@ replacement site files or location configs.
 
 ## Build and try the example
 
-Build the base image and start the example site plus its private backend:
+Build the base image and start the static-proxy example plus its private backend:
 
 ```sh
 make example-up
