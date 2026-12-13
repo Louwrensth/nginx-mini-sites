@@ -1,0 +1,9 @@
+services:
+  demo-api-dashboard:
+    environment:
+      TLS_MODE: self-signed
+      HTTPS_REDIRECT_PORT: ${HTTPS_REDIRECT_PORT:-:8444}
+    ports:
+      - "${DEMO_HTTPS_PORT:-8444}:443"
+    volumes:
+      - ./tls:/etc/nginx/tls

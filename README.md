@@ -25,6 +25,26 @@ The example listens on port 8443 for HTTPS. The browser will warn because the
 certificate is self-signed; HTTP redirects to the published HTTPS port. Stop
 either example with `make example-down`.
 
+## Demo API child image
+
+This child image serves a static dashboard at `/demo-dashboard/` and proxies
+the public `/demo-api/` prefix to an existing backend. Its nginx template
+defines `upstream demo_backend` using `API_HOST` and `API_PORT`; no backend
+container is created by this example.
+
+```sh
+API_HOST=simdb.internal API_PORT=5000 make demo-api-up
+```
+
+Open `http://localhost:8090/demo-dashboard/`. The page fetches
+`/demo-api/` from JavaScript, so the browser only talks to the gateway and the
+backend does not need browser-facing CORS configuration. By default the
+Compose example uses `host.docker.internal:5000`; set `API_HOST` and `API_PORT`
+to the reachable backend endpoint when it is elsewhere. The proxy strips the
+`/demo-api/` prefix before forwarding. Use `make demo-api-up-https` to enable
+self-signed HTTPS on port 8444 and redirect HTTP to HTTPS; stop it with
+`make demo-api-down`.
+
 ## Child images
 
 Build a site image from the shared image published by this repository:
@@ -35,6 +55,7 @@ FROM ${GATEWAY_IMAGE}
 
 COPY site/ /usr/share/nginx/html/
 COPY nginx/sites/ /etc/nginx/sites-enabled/
+COPY nginx/templates/ /etc/nginx/templates/
 ```
 
 The root site is served from `/usr/share/nginx/html/index.html`. Add one nginx
@@ -51,7 +72,9 @@ location /api/ {
 
 Add backend-specific nginx directives in that location as needed. Do not add a
 second `server` block in a site file; the gateway owns the listeners and TLS
-servers.
+servers. Child templates in `/etc/nginx/templates/*.template` are processed by
+the official nginx entrypoint; `API_HOST` and `API_PORT` are allowlisted for
+envsubst so other nginx variables such as `$host` remain intact.
 
 Set `ROOT_REDIRECT` to a path such as `/dashboard/` or an absolute HTTP(S) URL
 to redirect `/`. Leave it empty to serve the root site's `index.html`.
@@ -103,7 +126,10 @@ sudo make systemd-enable systemd-start NAME=itpea-landing
 Use `TLS_MODE=mounted` and set `TLS_HOST_DIR` in the env file for an existing
 certificate pair. Set `TLS_CERT_NAME` and `TLS_KEY_NAME` if the filenames are
 not `server.crt` and `server.key`. `HTTP_PORT`, `HTTPS_PORT`, `ROOT_REDIRECT`,
-`SITE_ROOT_DIR`, and `SITE_CONFIG_DIR` are also configurable there.
+`API_HOST`, `API_PORT`, `SITE_ROOT_DIR`, and `SITE_CONFIG_DIR` are also
+configurable there. For the demo image, pass `API_HOST`, `API_PORT`, and
+`ROOT_REDIRECT=/demo-dashboard/` when installing or edit those values in its
+generated env file.
 
 `make render NAME=... IMAGE=...` writes a reviewable unit and env file under
 `build/` without installing them. Re-running `make install` updates the unit

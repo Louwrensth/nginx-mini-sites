@@ -9,6 +9,8 @@ CONTAINER_NAME=${CONTAINER_NAME:-$GATEWAY_NAME}
 HTTP_PORT=${HTTP_PORT:-80}
 HTTPS_PORT=${HTTPS_PORT:-443}
 TLS_MODE=${TLS_MODE:-off}
+API_HOST=${API_HOST:-host.docker.internal}
+API_PORT=${API_PORT:-5000}
 
 stop_container() {
 	docker rm --force "$CONTAINER_NAME" >/dev/null 2>&1 || true
@@ -25,8 +27,11 @@ start_container() {
 		--name "$CONTAINER_NAME" \
 		--restart unless-stopped \
 		--label "io.mini-webs-gateway.deployment=$GATEWAY_NAME" \
+		--add-host host.docker.internal:host-gateway \
 		--publish "$HTTP_PORT:80" \
 		--env "TLS_MODE=$TLS_MODE" \
+		--env "API_HOST=$API_HOST" \
+		--env "API_PORT=$API_PORT" \
 		--env "ROOT_REDIRECT=${ROOT_REDIRECT:-}"
 
 	case "$TLS_MODE" in

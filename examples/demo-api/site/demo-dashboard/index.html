@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo API dashboard</title>
+  <link rel="stylesheet" href="/demo-dashboard/style.css">
+  <script src="/demo-dashboard/dashboard.js" defer></script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Gateway example</p>
+    <h1>Demo API dashboard</h1>
+    <p class="lede">A same-origin request through the public <code>/demo-api/</code> proxy.</p>
+    <section aria-labelledby="response-heading">
+      <div class="section-heading">
+        <h2 id="response-heading">Backend response</h2>
+        <button id="refresh" type="button">Query API</button>
+      </div>
+      <pre id="response" aria-live="polite">Querying backend…</pre>
+    </section>
+  </main>
+</body>
+</html>
