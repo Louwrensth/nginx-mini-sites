@@ -1,0 +1,17 @@
+[Unit]
+Description=Mini Webs Gateway deployment @NAME@
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/mini-webs-gateway/@NAME@.env
+ExecStart=/usr/local/lib/mini-webs-gateway/gatewayctl start
+ExecReload=/usr/local/lib/mini-webs-gateway/gatewayctl restart
+ExecStop=/usr/local/lib/mini-webs-gateway/gatewayctl stop
+TimeoutStartSec=0
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

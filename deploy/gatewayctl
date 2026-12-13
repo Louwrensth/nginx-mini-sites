@@ -1,0 +1,91 @@
+#!/bin/sh
+set -eu
+
+action=${1:-}
+: "${GATEWAY_NAME:?GATEWAY_NAME is required}"
+: "${IMAGE:?IMAGE is required}"
+
+CONTAINER_NAME=${CONTAINER_NAME:-$GATEWAY_NAME}
+HTTP_PORT=${HTTP_PORT:-80}
+HTTPS_PORT=${HTTPS_PORT:-443}
+TLS_MODE=${TLS_MODE:-off}
+
+stop_container() {
+	docker rm --force "$CONTAINER_NAME" >/dev/null 2>&1 || true
+}
+
+start_container() {
+	case "${PULL_IMAGE:-1}" in
+		0|false|no) ;;
+		*) docker pull "$IMAGE" ;;
+	esac
+
+	stop_container
+	set -- run --detach \
+		--name "$CONTAINER_NAME" \
+		--restart unless-stopped \
+		--label "io.mini-webs-gateway.deployment=$GATEWAY_NAME" \
+		--publish "$HTTP_PORT:80" \
+		--env "TLS_MODE=$TLS_MODE" \
+		--env "ROOT_REDIRECT=${ROOT_REDIRECT:-}"
+
+	case "$TLS_MODE" in
+		off) ;;
+		self-signed|mounted)
+			case "$HTTPS_PORT" in
+				''|*[!0-9]*) echo "HTTPS_PORT must be numeric" >&2; exit 1 ;;
+			esac
+			TLS_HOST_DIR=${TLS_HOST_DIR:-/var/lib/mini-webs-gateway/$GATEWAY_NAME/tls}
+			TLS_CERT_NAME=${TLS_CERT_NAME:-server.crt}
+			TLS_KEY_NAME=${TLS_KEY_NAME:-server.key}
+			case "$TLS_CERT_NAME:$TLS_KEY_NAME" in
+				*/*) echo "TLS certificate names must be plain filenames" >&2; exit 1 ;;
+			esac
+			if [ "$TLS_MODE" = self-signed ]; then
+				mkdir -p "$TLS_HOST_DIR"
+				chmod 0700 "$TLS_HOST_DIR"
+				TLS_MOUNT_MODE=rw
+			else
+				if [ ! -r "$TLS_HOST_DIR/$TLS_CERT_NAME" ] || [ ! -r "$TLS_HOST_DIR/$TLS_KEY_NAME" ]; then
+					echo "Mounted TLS files not readable under $TLS_HOST_DIR" >&2
+					exit 1
+				fi
+				TLS_MOUNT_MODE=ro
+			fi
+			if [ "$HTTPS_PORT" = 443 ]; then
+				HTTPS_REDIRECT_PORT=
+			else
+				HTTPS_REDIRECT_PORT=:$HTTPS_PORT
+			fi
+			set -- "$@" \
+				--publish "$HTTPS_PORT:443" \
+				--volume "$TLS_HOST_DIR:/etc/nginx/tls:$TLS_MOUNT_MODE" \
+				--env "HTTPS_REDIRECT_PORT=$HTTPS_REDIRECT_PORT" \
+				--env "TLS_CERT_FILE=/etc/nginx/tls/$TLS_CERT_NAME" \
+				--env "TLS_KEY_FILE=/etc/nginx/tls/$TLS_KEY_NAME" \
+				--env "TLS_SUBJECT=${TLS_SUBJECT:-/CN=localhost}" \
+				--env "TLS_SAN=${TLS_SAN:-DNS:localhost,IP:127.0.0.1}" \
+				--env "TLS_CERT_DAYS=${TLS_CERT_DAYS:-825}"
+			;;
+		*) echo "Unsupported TLS_MODE '$TLS_MODE'" >&2; exit 1 ;;
+	esac
+
+	if [ -n "${SITE_ROOT_DIR:-}" ]; then
+		set -- "$@" --volume "$SITE_ROOT_DIR:/usr/share/nginx/html:ro"
+	fi
+	if [ -n "${SITE_CONFIG_DIR:-}" ]; then
+		set -- "$@" --volume "$SITE_CONFIG_DIR:/etc/nginx/sites-enabled:ro"
+	fi
+
+	docker "$@" "$IMAGE"
+}
+
+case "$action" in
+	start) start_container ;;
+	stop) stop_container ;;
+	restart)
+		stop_container
+		start_container
+		;;
+	*) echo "Usage: gatewayctl {start|stop|restart}" >&2; exit 2 ;;
+esac

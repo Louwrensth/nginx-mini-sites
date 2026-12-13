@@ -1,0 +1,6 @@
+.git
+/build
+/deploy
+/example
+/Makefile
+/README.md

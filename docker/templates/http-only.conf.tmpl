@@ -1,0 +1,11 @@
+map $uri $gateway_root_redirect {
+    default "";
+    "/"     "${ROOT_REDIRECT}";
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    include /etc/nginx/gateway/server-locations.conf;
+}
