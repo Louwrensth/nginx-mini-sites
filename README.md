@@ -73,8 +73,10 @@ location /api/ {
 Add backend-specific nginx directives in that location as needed. Do not add a
 second `server` block in a site file; the gateway owns the listeners and TLS
 servers. Child templates in `/etc/nginx/templates/*.template` are processed by
-the official nginx entrypoint; `API_HOST` and `API_PORT` are allowlisted for
-envsubst so other nginx variables such as `$host` remain intact.
+the official nginx entrypoint. The base image's envsubst filter accepts
+uppercase environment-variable names generically, so child templates can use
+their own variables without changing the base image; nginx variables such as
+`$host` remain intact.
 
 Set `ROOT_REDIRECT` to a path such as `/dashboard/` or an absolute HTTP(S) URL
 to redirect `/`. Leave it empty to serve the root site's `index.html`.
@@ -116,20 +118,25 @@ sudo make install \
 ```
 
 The installer renders `/etc/systemd/system/itpea-landing.service` from the
-template and creates `/etc/mini-webs-gateway/itpea-landing.env` only if it does
-not already exist. Review that env file, then enable and start the service:
+template and creates `/etc/mini-webs-gateway/itpea-landing.env` if it does not
+already exist. Systemd loads this file, and the runner also passes it to Docker
+with `--env-file`. Add child-specific settings such as upstream hosts and ports
+at the bottom of the same file. All its values are visible inside the container,
+so do not put secrets there. Use simple, unquoted `NAME=value` entries so both
+systemd and Docker parse them consistently. Review the file, then enable and
+start the service:
 
 ```sh
 sudo make systemd-enable systemd-start NAME=itpea-landing
 ```
 
-Use `TLS_MODE=mounted` and set `TLS_HOST_DIR` in the env file for an existing
-certificate pair. Set `TLS_CERT_NAME` and `TLS_KEY_NAME` if the filenames are
-not `server.crt` and `server.key`. `HTTP_PORT`, `HTTPS_PORT`, `ROOT_REDIRECT`,
-`API_HOST`, `API_PORT`, `SITE_ROOT_DIR`, and `SITE_CONFIG_DIR` are also
-configurable there. For the demo image, pass `API_HOST`, `API_PORT`, and
-`ROOT_REDIRECT=/demo-dashboard/` when installing or edit those values in its
-generated env file.
+Use `TLS_MODE=mounted` and set `TLS_HOST_DIR` in the gateway env file for an
+existing certificate pair. Set `TLS_CERT_NAME` and `TLS_KEY_NAME` if the
+filenames are not `server.crt` and `server.key`. `HTTP_PORT`, `HTTPS_PORT`,
+`ROOT_REDIRECT`, `SITE_ROOT_DIR`, and `SITE_CONFIG_DIR` are gateway settings.
+
+For the demo API image, set `API_HOST` and `API_PORT` in its gateway env file,
+along with `ROOT_REDIRECT=/demo-dashboard/`.
 
 `make render NAME=... IMAGE=...` writes a reviewable unit and env file under
 `build/` without installing them. Re-running `make install` updates the unit

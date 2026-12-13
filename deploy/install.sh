@@ -17,8 +17,6 @@ esac
 HTTP_PORT=${HTTP_PORT:-80}
 HTTPS_PORT=${HTTPS_PORT:-443}
 TLS_MODE=${TLS_MODE:-off}
-API_HOST=${API_HOST:-host.docker.internal}
-API_PORT=${API_PORT:-5000}
 ROOT_REDIRECT=${ROOT_REDIRECT:-}
 
 for port in "$HTTP_PORT" "$HTTPS_PORT"; do
@@ -30,12 +28,6 @@ done
 case "$TLS_MODE" in
 	off|self-signed|mounted) ;;
 	*) echo "TLS_MODE must be off, self-signed, or mounted" >&2; exit 2 ;;
-esac
-case "$API_HOST" in
-	''|*[!A-Za-z0-9._:\[\]-]*) echo "API_HOST must be a hostname or IP address" >&2; exit 2 ;;
-esac
-case "$API_PORT" in
-	''|*[!0-9]*) echo "API_PORT must be numeric" >&2; exit 2 ;;
 esac
 case "$ROOT_REDIRECT" in
 	"") ;;
@@ -61,8 +53,6 @@ render_env() {
 		-e "s|@HTTP_PORT@|$HTTP_PORT|g" \
 		-e "s|@HTTPS_PORT@|$HTTPS_PORT|g" \
 		-e "s|@TLS_MODE@|$TLS_MODE|g" \
-		-e "s|@API_HOST@|$(escape_sed "$API_HOST")|g" \
-		-e "s|@API_PORT@|$API_PORT|g" \
 		-e "s|@ROOT_REDIRECT@|$(escape_sed "$ROOT_REDIRECT")|g" \
 		deploy/deployment.env.template
 }
